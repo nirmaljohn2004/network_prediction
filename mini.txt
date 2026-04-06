@@ -1,0 +1,126 @@
+import warnings
+warnings.filterwarnings("ignore")
+# Load the Pandas libraries with alias 'pd'
+import pandas as pd
+from sklearn.preprocessing import LabelEncoder
+
+from sklearn import utils
+
+import numpy as np
+from sklearn.impute import SimpleImputer
+## for plotting
+import matplotlib.pyplot as plt
+import seaborn as sns
+## for statistical tests
+import scipy
+import statsmodels.formula.api as smf
+import statsmodels.api as sm## for machine learning
+from sklearn import model_selection, preprocessing, feature_selection, ensemble, linear_model, metrics, decomposition## for explainer
+from sklearn.metrics import accuracy_score
+def file_read_CSV(fname):
+  data = pd.read_csv(fname)
+  # Preview the first 5 lines of the loaded data
+  print(data.head())
+  return data
+**Data Preprocessing**
+**1. Train Test Split**
+def trainTestSplit(X,y):
+  X_train, X_test, y_train, y_test = train_test_split(X, y, test_size = 0.2)
+  yield X_train, X_test, y_train, y_test
+**Data Preprocessing**
+**2. Null Data handling**
+def fillnull(inputfile):
+  print(inputfile.isnull().sum())
+  print(inputfile.columns[inputfile.isnull().sum()>5])
+  imputer = SimpleImputer(fill_value=np.nan, strategy='mean')
+  inputfile = imputer.fit_transform(inputfile)
+  inputfile = pd.DataFrame(data = inputfile,columns = inputfilecolumns)
+  return inputfile
+def dropnull(inputfile):
+  print(inputfile.isnull().sum())
+  print(inputfile.columns[inputfile.isnull().sum()>5])
+  inputfile = inputfile.dropna()
+  return inputfile
+**Data Preprocessing 3. Categorical data handling**
+def encodcategorical(inputdf):
+  for i in inputdf.columns:
+    #print(i)
+    #print(inputdf[i].dtype)
+    if(inputdf[i].dtype==object):
+      l1 = LabelEncoder()
+      l1.fit(inputdf[i])
+      inputdf[i] = l1.transform(inputdf[i])
+  return(inputdf)
+
+def plotROC(model,title,X,y):
+  cv = model_selection.StratifiedKFold(n_splits=2,shuffle=True)
+  tprs, aucs = [], []
+  mean_fpr = np.linspace(0,1,100)
+  fig = plt.figure()
+  i = 1
+  for train_index, test_index in cv.split(X,y):
+    dfX = pd.DataFrame(X)
+    dfy = pd.DataFrame(y)
+    X_train=dfX.iloc[train_index]
+    #print(type(X_df))
+    y_train=dfy.iloc[train_index]
+    X_test=dfX.iloc[test_index]
+    y_test=dfy.iloc[test_index]
+    #print("train index = ",train_index)
+    #print("test index = ",test_index)
+    #X_test, y_test = X[test_index], y[test_index]
+    #print(X_test)
+    model.fit(X_train,y_train)
+    prediction = model.predict(X_test)
+    prediction=LabelEncoder().fit_transform(prediction)
+    y_Test=LabelEncoder().fit_transform(y_test)
+    fpr, tpr, t = metrics.roc_curve(y_test, prediction)
+    tprs.append(np.interp(mean_fpr, fpr, tpr))
+    roc_auc = metrics.auc(fpr, tpr)
+    aucs.append(roc_auc)
+    plt.plot(fpr, tpr, lw=2, alpha=0.3, label='ROC fold %d (AUC = %0.2f)' % (i, roc_auc))
+    i=i+1
+  plt.plot([0,1], [0,1], linestyle='--', lw=2, color='black')
+  mean_tpr = np.mean(tprs, axis=0)
+  mean_auc = metrics.auc(mean_fpr, mean_tpr)
+  plt.plot(mean_fpr, mean_tpr, color='blue', label=r'Mean ROC (AUC = %0.2f )' % (mean_auc), lw=2, alpha=1)
+  plt.xlabel('False Positive Rate')
+  plt.ylabel('True Positive Rate')
+  plt.title(title)
+  plt.legend(loc="lower right")
+  plt.show()
+  return mean_auc
+inputfile=file_read_CSV('/content/drive/MyDrive/data science project/epwise_ddpg_10u5e4lKAISTt14_28_06_1.csv')
+print(type(inputfile))
+inputfilecolumns=inputfile.columns
+inputfile=encodcategorical(inputfile)
+fill=0
+classcolumn=7
+if(fill==0):
+  inputfile=dropnull(inputfile)
+else:
+  inputfile=fillnull(inputfile)
+print(inputfile.head(10))
+#ycolumnname=input("Enter the column name of class")
+#ycolumnname="diagnosis_result" #prostate_cancer.csv
+#ycolumnname="Result" #lung cancer
+ycolumnname="etpt" #breast_cancer_data.csv
+#ycolumnname="class" #breastCancer.csv
+## split data
+dtf_train, dtf_test = model_selection.train_test_split(inputfile, test_size=0.3)
+## print info
+print("X_train shape:", dtf_train.drop(ycolumnname,axis=1).shape, "| X_test shape:", dtf_test.drop(ycolumnname,axis=1).shape)
+print("y_train mean:", round(np.mean(dtf_train[ycolumnname]),2), "| y_test mean:", round(np.mean(dtf_test[ycolumnname]),2))
+print(dtf_train.shape[1], "features:", dtf_train.drop(ycolumnname,axis=1).columns.to_list())
+DictScores=[]
+from sklearn.linear_model import LinearRegression
+X = dtf_train.drop(ycolumnname, axis=1).values
+y = dtf_train[ycolumnname].values
+regr = LinearRegression()
+regr.fit(X, y)
+X_test = dtf_test.drop(ycolumnname, axis=1).values
+y_test = dtf_test[ycolumnname].values
+print(regr.score(X_test, y_test))
+predictions = regr.predict(X_test)
+predictions
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     
